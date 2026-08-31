@@ -71,7 +71,8 @@ export function card(lineup, columns, dexUrl, login) {
           `<tr>\n${r.map((p) => textCell(p, dexUrl)).join('\n')}\n</tr>`,
         ]), '</table>'];
   // The card shows a party; the Dex holds every entry and every repository. Naming the
-  // owner says whose it is on a profile a stranger is reading.
-  const label = login ? `${login}'s Dex` : 'Dex';
-  return [...table, ...(dexUrl ? ['', `<sub><a href="${dexUrl}">${label}</a></sub>`] : [])].join('\n');
+  // owner says whose it is on a profile a stranger is reading — but the page is a list of
+  // everything worked on, so POKEREPO_DEX_LABEL can say that instead.
+  const label = process.env.POKEREPO_DEX_LABEL || (login ? `${login}'s Dex` : 'Dex');
+  return [...table, ...(dexUrl ? ['', `<sub><a href="${dexUrl}">${esc(label)}</a></sub>`] : [])].join('\n');
 }
