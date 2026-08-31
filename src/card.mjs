@@ -35,21 +35,26 @@ const spriteCell = (p, width, dexUrl) => {
 // from stretching its columns, but a list has one repository per row and the width to
 // spend on it. nowrap stays, because a hyphen is where a browser breaks a line and
 // repository names are full of them.
-const textCell = (p, dexUrl, align = 'center', valign = 'top', wrap = false) => {
+const textCell = (p, dexUrl, align = 'center', valign = 'top') => {
   const repoUrl = `https://github.com/${p.upstream}`;
   const repo = p.upstream.split('/')[1];
   const parked = p.alive ? '' : ' · parked';
-  // The repository's own one-line description, where it has one. Long ones are cut so a
-  // single verbose repository cannot set the width of every row.
-  const about = (p.description ?? '').trim().replace(/\s+/g, ' ');
-  const summary = about.length > 80 ? `${about.slice(0, 79)}…` : about;
   return (
-    `<td align="${align}" valign="${valign}"${wrap ? '' : ' nowrap'}>` +
+    `<td align="${align}" valign="${valign}" nowrap>` +
     `<a href="${repoUrl}" title="${p.upstream}"><b>${repo}</b></a><br>` +
-    (summary ? `<sub>${esc(summary)}</sub><br>` : '') +
     `<sub><a href="${monUrlOf(p, dexUrl)}">${cap(p.mon.name)}</a> · Lv.${p.level}${parked}</sub>` +
     `</td>`
   );
+};
+
+// A list has room for a column the grid does not. Set beside the name rather than under
+// it, the descriptions line up down the rows and the names keep their own scannable edge;
+// a repository without one leaves the cell empty and the column holds its shape. Long
+// ones are cut, so a single verbose repository cannot set the width of every row.
+const descCell = (p) => {
+  const about = (p.description ?? '').trim().replace(/\s+/g, ' ');
+  const summary = about.length > 80 ? `${about.slice(0, 79)}…` : about;
+  return `<td align="left" valign="middle">${summary ? `<sub>${esc(summary)}</sub>` : ''}</td>`;
 };
 
 export function card(lineup, columns, dexUrl, login) {
@@ -62,7 +67,7 @@ export function card(lineup, columns, dexUrl, login) {
   // cell with a 64px sprite adrift in the middle of it.
   const table = per === 1
     ? ['<table>', ...lineup.map((p) =>
-        `<tr>\n${spriteCell(p, spriteBox(), dexUrl)}\n${textCell(p, dexUrl, 'left', 'middle', true)}\n</tr>`),
+        `<tr>\n${spriteCell(p, spriteBox(), dexUrl)}\n${textCell(p, dexUrl, 'left', 'middle')}\n${descCell(p)}\n</tr>`),
        '</table>']
     : ['<table>', ...lineup
         .reduce((acc, p, i) => (i % per ? acc : [...acc, lineup.slice(i, i + per)]), [])
