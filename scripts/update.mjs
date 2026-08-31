@@ -88,6 +88,14 @@ const lineup = [
   ...Array.from({ length: Math.min(take - pinned, pool.length) }, (_, i) => pool.splice(draw(i) % pool.length, 1)[0]),
 ];
 
+// Which repositories make the party and how they are then arranged are separate
+// questions. The party is picked by what was worked on most recently; ordering those few
+// by level puts the strongest first, so the card reads as a lineup rather than a log.
+// POKEREPO_ORDER=recent leaves them in the order they were picked.
+if ((process.env.POKEREPO_ORDER || 'level') === 'level') {
+  lineup.sort((a, b) => b.level - a.level || b.exp - a.exp);
+}
+
 // Showdown sprites carry no size in the species data, and each is trimmed to its subject,
 // so a fixed width would draw a wide one and a tall one at unrelated scales. The first ten
 // bytes of a GIF hold its dimensions, so only the party is measured, and only its header.
