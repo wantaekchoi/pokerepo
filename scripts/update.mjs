@@ -47,6 +47,7 @@ const observed = await Promise.all(
       caught: t.caught,
       commits,
       lastCommit,
+      description: t.info.description ?? null,
       merges: t.merges,
       stars,
       speciesId: known?.species ?? dex.assign(t.upstream, stars).sp.id,

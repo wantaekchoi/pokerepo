@@ -20,6 +20,8 @@ export function merge(state, observed) {
       commits: o.commits ?? prev.commits ?? 0,
       // Kept so a parked repository still sorts by when it was last worked on.
       lastCommit: o.lastCommit ?? prev.lastCommit ?? null,
+      // Cleared descriptions should disappear from the card, so this one is not held.
+      description: o.description ?? null,
       merges: Math.max(prev.merges ?? 0, o.merges ?? 0),
       alive: true,
     };

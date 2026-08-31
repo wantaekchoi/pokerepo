@@ -2,6 +2,9 @@
 // No artwork is embedded — every sprite is referenced where PokéAPI reports it.
 import { sprite, spriteBox } from './config.mjs';
 
+// A description is written by whoever owns the repository, so it is escaped before it
+// lands in the card's markup.
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const cap = (n) => n.replace(/(^|-)([a-z])/g, (_, a, b) => a + b.toUpperCase());
 const WIDTH = 880; // roughly the readable width of a rendered README
 
@@ -32,13 +35,18 @@ const spriteCell = (p, width, dexUrl) => {
 // from stretching its columns, but a list has one repository per row and the width to
 // spend on it. nowrap stays, because a hyphen is where a browser breaks a line and
 // repository names are full of them.
-const textCell = (p, dexUrl, align = 'center', valign = 'top') => {
+const textCell = (p, dexUrl, align = 'center', valign = 'top', wrap = false) => {
   const repoUrl = `https://github.com/${p.upstream}`;
   const repo = p.upstream.split('/')[1];
   const parked = p.alive ? '' : ' · parked';
+  // The repository's own one-line description, where it has one. Long ones are cut so a
+  // single verbose repository cannot set the width of every row.
+  const about = (p.description ?? '').trim().replace(/\s+/g, ' ');
+  const summary = about.length > 80 ? `${about.slice(0, 79)}…` : about;
   return (
-    `<td align="${align}" valign="${valign}" nowrap>` +
+    `<td align="${align}" valign="${valign}"${wrap ? '' : ' nowrap'}>` +
     `<a href="${repoUrl}" title="${p.upstream}"><b>${repo}</b></a><br>` +
+    (summary ? `<sub>${esc(summary)}</sub><br>` : '') +
     `<sub><a href="${monUrlOf(p, dexUrl)}">${cap(p.mon.name)}</a> · Lv.${p.level}${parked}</sub>` +
     `</td>`
   );
@@ -54,7 +62,7 @@ export function card(lineup, columns, dexUrl, login) {
   // cell with a 64px sprite adrift in the middle of it.
   const table = per === 1
     ? ['<table>', ...lineup.map((p) =>
-        `<tr>\n${spriteCell(p, spriteBox(), dexUrl)}\n${textCell(p, dexUrl, 'left', 'middle')}\n</tr>`),
+        `<tr>\n${spriteCell(p, spriteBox(), dexUrl)}\n${textCell(p, dexUrl, 'left', 'middle', true)}\n</tr>`),
        '</table>']
     : ['<table>', ...lineup
         .reduce((acc, p, i) => (i % per ? acc : [...acc, lineup.slice(i, i + per)]), [])
