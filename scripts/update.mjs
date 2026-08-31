@@ -41,11 +41,12 @@ const observed = await Promise.all(
     const known = state.repos[t.upstream];
     const stars = known?.stars ?? t.info.stargazers_count ?? 0;
     const mine = t.upstream.startsWith(`${login}/`);
-    const commits = await myCommits(t.upstream, login);
+    const { count: commits, last: lastCommit } = await myCommits(t.upstream, login);
     return {
       upstream: t.upstream,
       caught: t.caught,
       commits,
+      lastCommit,
       merges: t.merges,
       stars,
       speciesId: known?.species ?? dex.assign(t.upstream, stars).sp.id,
@@ -68,7 +69,10 @@ const party = Object.entries(state.repos)
     r.mon = mon.id;
     return { ...r, upstream, mon };
   })
-  .sort((a, b) => b.level - a.level || b.exp - a.exp);
+  // Most recently committed first. Repositories you never committed to (bare forks)
+  // have no date and fall to the end, where level and experience break the tie.
+  .sort((a, b) =>
+    (b.lastCommit ?? '').localeCompare(a.lastCommit ?? '') || b.level - a.level || b.exp - a.exp);
 
 // Everything, highest first, unless a party size is asked for. Slots beyond the
 // pinned ones rotate on a seed made from the date, so however many times this runs

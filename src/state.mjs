@@ -18,6 +18,8 @@ export function merge(state, observed) {
       species: prev.species ?? o.speciesId, // once assigned, a repository keeps its species
       stars: o.stars,
       commits: o.commits ?? prev.commits ?? 0,
+      // Kept so a parked repository still sorts by when it was last worked on.
+      lastCommit: o.lastCommit ?? prev.lastCommit ?? null,
       merges: Math.max(prev.merges ?? 0, o.merges ?? 0),
       alive: true,
     };

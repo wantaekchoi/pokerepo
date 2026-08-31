@@ -59,16 +59,19 @@ export async function mergedRepos(login) {
 
 export const repoStars = async (full) => (await repoInfo(full))?.stargazers_count ?? 0;
 
-/** Your commits that actually landed there. For forks this reads upstream, so only accepted work counts. */
+/** Your commits that actually landed there. For forks this reads upstream, so only accepted work counts.
+ *  Returns the count and the date of your most recent commit, which orders the card. */
 export async function myCommits(full, login, maxPages = 5) {
-  let n = 0;
+  let n = 0, last = null;
   for (let page = 1; page <= maxPages; page++) {
     const batch = await api(`/repos/${full}/commits?author=${login}&per_page=100&page=${page}`);
     if (!batch?.length) break;
+    // The API returns newest first, so the first item of the first page is the latest.
+    if (page === 1) last = batch[0]?.commit?.author?.date ?? null;
     n += batch.length;
     if (batch.length < 100) break;
   }
-  return n;
+  return { count: n, last };
 }
 
 /** Contribution calendar. Public, unauthenticated, one year of daily levels. */
