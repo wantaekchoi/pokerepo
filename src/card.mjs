@@ -24,24 +24,23 @@ const spriteCell = (p, width, dexUrl) => {
   );
 };
 
-// A README strips style and script, so a cell cannot be made clickable as a block.
-// The sprite and the two names carry the links; the level stays plain, because a
-// measurement rendered in link blue stops reading as a measurement.
+// A README strips style and script, so size comes from the tags themselves: <b> for the
+// repository, <sub> for the species beneath it. The repository is what a reader is here
+// for, so it takes the larger line and the species reads as its caption.
+//
+// The name is written out in full. Truncating at twelve characters kept a row of six
+// from stretching its columns, but a list has one repository per row and the width to
+// spend on it. nowrap stays, because a hyphen is where a browser breaks a line and
+// repository names are full of them.
 const textCell = (p, dexUrl, align = 'center', valign = 'top') => {
   const repoUrl = `https://github.com/${p.upstream}`;
   const repo = p.upstream.split('/')[1];
-  // Repository names run from six characters to thirty-five; untrimmed they stretch their column.
-  const label = repo.length > 12 ? `${repo.slice(0, 11)}…` : repo;
   const parked = p.alive ? '' : ' · parked';
-  // nowrap, because a hyphen is where a browser breaks a line and repository names are
-  // full of them: egovframe-msa-common took two lines while kbotop took one, and the row
-  // of labels went ragged under sprites that had just been lined up. It is the one way a
-  // README can say this — style is stripped and so is <nobr>, but a cell keeps nowrap.
   return (
     `<td align="${align}" valign="${valign}" nowrap>` +
-    `<a href="${monUrlOf(p, dexUrl)}"><b>${cap(p.mon.name)}</b></a><br>` +
-    `<sub>Lv.${p.level}${parked}</sub><br>` +
-    `<sub><a href="${repoUrl}" title="${p.upstream}">${label}</a></sub></td>`
+    `<a href="${repoUrl}" title="${p.upstream}"><b>${repo}</b></a><br>` +
+    `<sub><a href="${monUrlOf(p, dexUrl)}">${cap(p.mon.name)}</a> · Lv.${p.level}${parked}</sub>` +
+    `</td>`
   );
 };
 
