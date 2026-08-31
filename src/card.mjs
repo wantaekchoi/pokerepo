@@ -41,7 +41,7 @@ const textCell = (p, dexUrl, align = 'center', valign = 'top') => {
   const parked = p.alive ? '' : ' · parked';
   return (
     `<td align="${align}" valign="${valign}" nowrap>` +
-    `<a href="${repoUrl}" title="${p.upstream}"><b>${repo}</b></a><br>` +
+    `<a href="${repoUrl}" title="${p.upstream}"><sub><b>${repo}</b></sub></a><br>` +
     `<sub><a href="${monUrlOf(p, dexUrl)}">${cap(p.mon.name)}</a> · Lv.${p.level}${parked}</sub>` +
     `</td>`
   );
@@ -54,7 +54,7 @@ const textCell = (p, dexUrl, align = 'center', valign = 'top') => {
 const descCell = (p) => {
   const about = (p.description ?? '').trim().replace(/\s+/g, ' ');
   const summary = about.length > 80 ? `${about.slice(0, 79)}…` : about;
-  return `<td align="left" valign="middle">${summary ? `<sub>${esc(summary)}</sub>` : ''}</td>`;
+  return `<td align="left" valign="middle">${summary ? esc(summary) : ''}</td>`;
 };
 
 export function card(lineup, columns, dexUrl, login) {
