@@ -41,7 +41,7 @@ const textCell = (p, dexUrl, align = 'center', valign = 'top') => {
   const parked = p.alive ? '' : ' · parked';
   return (
     `<td align="${align}" valign="${valign}" nowrap>` +
-    `<a href="${repoUrl}" title="${p.upstream}"><sub><b>${repo}</b></sub></a><br>` +
+    `<a href="${repoUrl}" title="${p.upstream}"><b>${repo}</b></a><br>` +
     `<sub><a href="${monUrlOf(p, dexUrl)}">${cap(p.mon.name)}</a> · Lv.${p.level}${parked}</sub>` +
     `</td>`
   );
