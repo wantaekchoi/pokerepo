@@ -3,7 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { makeDex } from '../src/dex.mjs';
-import { EXP } from '../src/config.mjs';
+import { EXP, showdownUrl, SHOWDOWN_SIZE } from '../src/config.mjs';
 import { targets } from '../src/targets.mjs';
 import { myCommits } from '../src/sources.mjs';
 import { emptyState, merge, record } from '../src/state.mjs';
@@ -86,6 +86,21 @@ const lineup = [
   ...party.slice(0, pinned),
   ...Array.from({ length: Math.min(take - pinned, pool.length) }, (_, i) => pool.splice(draw(i) % pool.length, 1)[0]),
 ];
+
+// Showdown sprites carry no size in the species data, and each is trimmed to its subject,
+// so a fixed width would draw a wide one and a tall one at unrelated scales. The first ten
+// bytes of a GIF hold its dimensions, so only the party is measured, and only its header.
+if ((process.env.POKEREPO_SPRITE || 'animated') === 'showdown') {
+  await Promise.all([...new Set(lineup.map((p) => p.mon.id))].map(async (id) => {
+    try {
+      const r = await fetch(showdownUrl(id), { headers: { Range: 'bytes=0-9' } });
+      if (!r.ok) return;
+      const b = new Uint8Array(await r.arrayBuffer());
+      if (b.length < 10) return;
+      SHOWDOWN_SIZE.set(id, [b[6] | (b[7] << 8), b[8] | (b[9] << 8)]);
+    } catch { /* a missing measurement just falls back to a square box */ }
+  }));
+}
 
 // The page recomputes "commits until it evolves", so it needs the rates this run used.
 state.exp = { commitOwn: EXP.commitOwn, commitExternal: EXP.commitExternal,

@@ -27,7 +27,7 @@ const spriteCell = (p, width, dexUrl) => {
 // A README strips style and script, so a cell cannot be made clickable as a block.
 // The sprite and the two names carry the links; the level stays plain, because a
 // measurement rendered in link blue stops reading as a measurement.
-const textCell = (p, dexUrl) => {
+const textCell = (p, dexUrl, align = 'center', valign = 'top') => {
   const repoUrl = `https://github.com/${p.upstream}`;
   const repo = p.upstream.split('/')[1];
   // Repository names run from six characters to thirty-five; untrimmed they stretch their column.
@@ -38,7 +38,7 @@ const textCell = (p, dexUrl) => {
   // of labels went ragged under sprites that had just been lined up. It is the one way a
   // README can say this — style is stripped and so is <nobr>, but a cell keeps nowrap.
   return (
-    `<td align="center" valign="top" nowrap>` +
+    `<td align="${align}" valign="${valign}" nowrap>` +
     `<a href="${monUrlOf(p, dexUrl)}"><b>${cap(p.mon.name)}</b></a><br>` +
     `<sub>Lv.${p.level}${parked}</sub><br>` +
     `<sub><a href="${repoUrl}" title="${p.upstream}">${label}</a></sub></td>`
@@ -49,11 +49,20 @@ export function card(lineup, columns, dexUrl, login) {
   // 0 keeps everything on one row; GitHub wraps wide tables in a scrolling container.
   const per = columns || lineup.length || 1;
   const width = Math.floor(WIDTH / Math.min(per, lineup.length || 1));
-  const rows = lineup.reduce((acc, p, i) => (i % per ? acc : [...acc, lineup.slice(i, i + per)]), []);
-  const table = ['<table>', ...rows.flatMap((r) => [
-    `<tr>\n${r.map((p) => spriteCell(p, width, dexUrl)).join('\n')}\n</tr>`,
-    `<tr>\n${r.map((p) => textCell(p, dexUrl)).join('\n')}\n</tr>`,
-  ]), '</table>'];
+  // One per row reads as a list, so the sprite sits beside its name instead of above it.
+  // Splitting the two into separate rows exists to keep a row of six aligned; a row
+  // holding one has nothing to line up against, and the split only leaves a full-width
+  // cell with a 64px sprite adrift in the middle of it.
+  const table = per === 1
+    ? ['<table>', ...lineup.map((p) =>
+        `<tr>\n${spriteCell(p, spriteBox(), dexUrl)}\n${textCell(p, dexUrl, 'left', 'middle')}\n</tr>`),
+       '</table>']
+    : ['<table>', ...lineup
+        .reduce((acc, p, i) => (i % per ? acc : [...acc, lineup.slice(i, i + per)]), [])
+        .flatMap((r) => [
+          `<tr>\n${r.map((p) => spriteCell(p, width, dexUrl)).join('\n')}\n</tr>`,
+          `<tr>\n${r.map((p) => textCell(p, dexUrl)).join('\n')}\n</tr>`,
+        ]), '</table>'];
   // The card shows a party; the Dex holds every entry and every repository. Naming the
   // owner says whose it is on a profile a stranger is reading.
   const label = login ? `${login}'s Dex` : 'Dex';
