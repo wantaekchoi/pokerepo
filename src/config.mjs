@@ -66,7 +66,7 @@ export function sprite(species) {
   if (want === 'showdown') {
     const url = showdownUrl(species.id);
     const [w, h] = SHOWDOWN_SIZE.get(species.id) ?? [box, box];
-    const scale = Math.min(box / w, box / h);
+    const scale = Math.min(1, box / w, box / h);
     return { url, width: Math.round(w * scale), height: Math.round(h * scale) };
   }
   for (const k of [want, 'animated', 'artwork', 'home', 'front']) {
@@ -75,7 +75,7 @@ export function sprite(species) {
     const [w, h] = k === 'animated'
       ? (species.sprites.animatedSize ?? [box, box])
       : [SET_SIZE[k], SET_SIZE[k]];
-    const scale = Math.min(box / w, box / h);
+    const scale = Math.min(1, box / w, box / h);
     return { url, width: Math.round(w * scale), height: Math.round(h * scale) };
   }
   return { url: null, width: box, height: box };
