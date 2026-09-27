@@ -3,7 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { makeDex } from '../src/dex.mjs';
-import { EXP } from '../src/config.mjs';
+import { EXP, showdownUrl, SHOWDOWN_SIZE } from '../src/config.mjs';
 import { targets } from '../src/targets.mjs';
 import { myCommits } from '../src/sources.mjs';
 import { emptyState, merge, record } from '../src/state.mjs';
@@ -42,11 +42,13 @@ const observed = (await Promise.all(
     const known = state.repos[t.upstream];
     const stars = known?.stars ?? t.info.stargazers_count ?? 0;
     const mine = t.upstream.startsWith(`${login}/`);
-    const commits = await myCommits(t.upstream, login);
+    const { count: commits, last: lastCommit } = await myCommits(t.upstream, login);
     return {
       upstream: t.upstream,
       caught: isCaught({ own: t.own, merges: t.merges, commits }),
       commits,
+      lastCommit,
+      description: t.info.description ?? null,
       merges: t.merges,
       stars,
       speciesId: known?.species ?? dex.assign(t.upstream, stars).sp.id,
@@ -71,7 +73,10 @@ const party = Object.entries(state.repos)
     r.mon = mon.id;
     return { ...r, upstream, mon };
   })
-  .sort((a, b) => b.level - a.level || b.exp - a.exp);
+  // Most recently committed first. Repositories you never committed to (bare forks)
+  // have no date and fall to the end, where level and experience break the tie.
+  .sort((a, b) =>
+    (b.lastCommit ?? '').localeCompare(a.lastCommit ?? '') || b.level - a.level || b.exp - a.exp);
 
 // Everything, highest first, unless a party size is asked for. Slots beyond the
 // pinned ones rotate on a seed made from the date, so however many times this runs
@@ -85,6 +90,29 @@ const lineup = [
   ...party.slice(0, pinned),
   ...Array.from({ length: Math.min(take - pinned, pool.length) }, (_, i) => pool.splice(draw(i) % pool.length, 1)[0]),
 ];
+
+// Which repositories make the party and how they are then arranged are separate
+// questions. The party is picked by what was worked on most recently; ordering those few
+// by level puts the strongest first, so the card reads as a lineup rather than a log.
+// POKEREPO_ORDER=recent leaves them in the order they were picked.
+if ((process.env.POKEREPO_ORDER || 'level') === 'level') {
+  lineup.sort((a, b) => b.level - a.level || b.exp - a.exp);
+}
+
+// Showdown sprites carry no size in the species data, and each is trimmed to its subject,
+// so a fixed width would draw a wide one and a tall one at unrelated scales. The first ten
+// bytes of a GIF hold its dimensions, so only the party is measured, and only its header.
+if ((process.env.POKEREPO_SPRITE || 'animated') === 'showdown') {
+  await Promise.all([...new Set(lineup.map((p) => p.mon.id))].map(async (id) => {
+    try {
+      const r = await fetch(showdownUrl(id), { headers: { Range: 'bytes=0-9' } });
+      if (!r.ok) return;
+      const b = new Uint8Array(await r.arrayBuffer());
+      if (b.length < 10) return;
+      SHOWDOWN_SIZE.set(id, [b[6] | (b[7] << 8), b[8] | (b[9] << 8)]);
+    } catch { /* a missing measurement just falls back to a square box */ }
+  }));
+}
 
 // The page recomputes "commits until it evolves", so it needs the rates this run used.
 state.exp = { commitOwn: EXP.commitOwn, commitExternal: EXP.commitExternal,

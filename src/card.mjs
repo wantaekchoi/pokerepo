@@ -2,6 +2,9 @@
 // No artwork is embedded — every sprite is referenced where PokéAPI reports it.
 import { sprite, spriteBox } from './config.mjs';
 
+// A description is written by whoever owns the repository, so it is escaped before it
+// lands in the card's markup.
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const cap = (n) => n.replace(/(^|-)([a-z])/g, (_, a, b) => a + b.toUpperCase());
 const WIDTH = 880; // roughly the readable width of a rendered README
 
@@ -24,38 +27,57 @@ const spriteCell = (p, width, dexUrl) => {
   );
 };
 
-// A README strips style and script, so a cell cannot be made clickable as a block.
-// The sprite and the two names carry the links; the level stays plain, because a
-// measurement rendered in link blue stops reading as a measurement.
-const textCell = (p, dexUrl) => {
+// A README strips style and script, so size comes from the tags themselves: <b> for the
+// repository, <sub> for the species beneath it. The repository is what a reader is here
+// for, so it takes the larger line and the species reads as its caption.
+//
+// The name is written out in full. Truncating at twelve characters kept a row of six
+// from stretching its columns, but a list has one repository per row and the width to
+// spend on it. nowrap stays, because a hyphen is where a browser breaks a line and
+// repository names are full of them.
+const textCell = (p, dexUrl, align = 'center', valign = 'top') => {
   const repoUrl = `https://github.com/${p.upstream}`;
   const repo = p.upstream.split('/')[1];
-  // Repository names run from six characters to thirty-five; untrimmed they stretch their column.
-  const label = repo.length > 12 ? `${repo.slice(0, 11)}…` : repo;
   const parked = p.alive ? '' : ' · parked';
-  // nowrap, because a hyphen is where a browser breaks a line and repository names are
-  // full of them: egovframe-msa-common took two lines while kbotop took one, and the row
-  // of labels went ragged under sprites that had just been lined up. It is the one way a
-  // README can say this — style is stripped and so is <nobr>, but a cell keeps nowrap.
   return (
-    `<td align="center" valign="top" nowrap>` +
-    `<a href="${monUrlOf(p, dexUrl)}"><b>${cap(p.mon.name)}</b></a><br>` +
-    `<sub>Lv.${p.level}${parked}</sub><br>` +
-    `<sub><a href="${repoUrl}" title="${p.upstream}">${label}</a></sub></td>`
+    `<td align="${align}" valign="${valign}" nowrap>` +
+    `<a href="${repoUrl}" title="${p.upstream}"><b>${repo}</b></a><br>` +
+    `<sub><a href="${monUrlOf(p, dexUrl)}">${cap(p.mon.name)}</a> · Lv.${p.level}${parked}</sub>` +
+    `</td>`
   );
+};
+
+// A list has room for a column the grid does not. Set beside the name rather than under
+// it, the descriptions line up down the rows and the names keep their own scannable edge;
+// a repository without one leaves the cell empty and the column holds its shape. Long
+// ones are cut, so a single verbose repository cannot set the width of every row.
+const descCell = (p) => {
+  const about = (p.description ?? '').trim().replace(/\s+/g, ' ');
+  const summary = about.length > 80 ? `${about.slice(0, 79)}…` : about;
+  return `<td align="left" valign="middle">${summary ? esc(summary) : ''}</td>`;
 };
 
 export function card(lineup, columns, dexUrl, login) {
   // 0 keeps everything on one row; GitHub wraps wide tables in a scrolling container.
   const per = columns || lineup.length || 1;
   const width = Math.floor(WIDTH / Math.min(per, lineup.length || 1));
-  const rows = lineup.reduce((acc, p, i) => (i % per ? acc : [...acc, lineup.slice(i, i + per)]), []);
-  const table = ['<table>', ...rows.flatMap((r) => [
-    `<tr>\n${r.map((p) => spriteCell(p, width, dexUrl)).join('\n')}\n</tr>`,
-    `<tr>\n${r.map((p) => textCell(p, dexUrl)).join('\n')}\n</tr>`,
-  ]), '</table>'];
+  // One per row reads as a list, so the sprite sits beside its name instead of above it.
+  // Splitting the two into separate rows exists to keep a row of six aligned; a row
+  // holding one has nothing to line up against, and the split only leaves a full-width
+  // cell with a 64px sprite adrift in the middle of it.
+  const table = per === 1
+    ? ['<table>', ...lineup.map((p) =>
+        `<tr>\n${spriteCell(p, spriteBox(), dexUrl)}\n${textCell(p, dexUrl, 'left', 'middle')}\n${descCell(p)}\n</tr>`),
+       '</table>']
+    : ['<table>', ...lineup
+        .reduce((acc, p, i) => (i % per ? acc : [...acc, lineup.slice(i, i + per)]), [])
+        .flatMap((r) => [
+          `<tr>\n${r.map((p) => spriteCell(p, width, dexUrl)).join('\n')}\n</tr>`,
+          `<tr>\n${r.map((p) => textCell(p, dexUrl)).join('\n')}\n</tr>`,
+        ]), '</table>'];
   // The card shows a party; the Dex holds every entry and every repository. Naming the
-  // owner says whose it is on a profile a stranger is reading.
-  const label = login ? `${login}'s Dex` : 'Dex';
-  return [...table, ...(dexUrl ? ['', `<sub><a href="${dexUrl}">${label}</a></sub>`] : [])].join('\n');
+  // owner says whose it is on a profile a stranger is reading — but the page is a list of
+  // everything worked on, so POKEREPO_DEX_LABEL can say that instead.
+  const label = process.env.POKEREPO_DEX_LABEL || (login ? `${login}'s Dex` : 'Dex');
+  return [...table, ...(dexUrl ? ['', `<sub><a href="${dexUrl}">${esc(label)}</a></sub>`] : [])].join('\n');
 }

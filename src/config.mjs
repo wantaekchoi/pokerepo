@@ -37,6 +37,11 @@ export function spriteUrl(species) {
 /** Square sets, so one number describes any of them. */
 const SET_SIZE = { artwork: 475, home: 512, front: 96 };
 
+/** Showdown sprite address and the sizes measured for this run. */
+export const showdownUrl = (id) =>
+  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${id}.gif`;
+export const SHOWDOWN_SIZE = new Map();
+
 /** The square each sprite is drawn to fit. POKEREPO_SPRITE_SIZE sets it. */
 export const spriteBox = () => Number(process.env.POKEREPO_SPRITE_SIZE) || 64;
 
@@ -55,13 +60,22 @@ export const spriteBox = () => Number(process.env.POKEREPO_SPRITE_SIZE) || 64;
 export function sprite(species) {
   const want = process.env.POKEREPO_SPRITE || 'animated';
   const box = spriteBox();
+  // Showdown covers every generation and animates all of them, where the Black/White set
+  // stops at generation V and leaves anything later as a still. Its address is derived
+  // from the id, and its size is measured from the GIF header at run time.
+  if (want === 'showdown') {
+    const url = showdownUrl(species.id);
+    const [w, h] = SHOWDOWN_SIZE.get(species.id) ?? [box, box];
+    const scale = Math.min(1, box / w, box / h);
+    return { url, width: Math.round(w * scale), height: Math.round(h * scale) };
+  }
   for (const k of [want, 'animated', 'artwork', 'home', 'front']) {
     const url = species.sprites?.[k];
     if (!url) continue;
     const [w, h] = k === 'animated'
       ? (species.sprites.animatedSize ?? [box, box])
       : [SET_SIZE[k], SET_SIZE[k]];
-    const scale = Math.min(box / w, box / h);
+    const scale = Math.min(1, box / w, box / h);
     return { url, width: Math.round(w * scale), height: Math.round(h * scale) };
   }
   return { url: null, width: box, height: box };

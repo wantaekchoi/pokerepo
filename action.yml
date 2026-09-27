@@ -35,6 +35,13 @@ inputs:
     description: Dex page the card links to. Empty removes the link.
     required: false
     default: https://wantaekchoi.github.io/pokerepo/
+  order:
+    description: How the chosen party is arranged — level (strongest first) or recent (most recently committed first). The party itself is always picked by most recent commit.
+    required: false
+    default: level
+  dex-label:
+    description: Text of the link to the Dex page. Defaults to "<login>'s Dex".
+    required: false
   sprite:
     description: Sprite set — animated, artwork, home or front.
     required: false
@@ -87,6 +94,8 @@ runs:
         POKEREPO_ROTATE: ${{ inputs.rotate }}
         POKEREPO_COLUMNS: ${{ inputs.columns }}
         POKEREPO_DEX: ${{ inputs.dex }}
+        POKEREPO_ORDER: ${{ inputs.order }}
+        POKEREPO_DEX_LABEL: ${{ inputs['dex-label'] }}
         POKEREPO_SPRITE: ${{ inputs.sprite }}
         POKEREPO_SPRITE_SIZE: ${{ inputs.sprite-size }}
         POKEREPO_TIERS: ${{ inputs.tiers }}
