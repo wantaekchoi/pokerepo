@@ -9,6 +9,7 @@ import { myCommits } from '../src/sources.mjs';
 import { emptyState, merge, record } from '../src/state.mjs';
 import { isCaught } from '../src/rules.mjs';
 import { card } from '../src/card.mjs';
+import { badge } from '../src/badge.mjs';
 
 const num = (k, d) => Number(process.env[k] ?? d);
 const login = process.env.POKEREPO_LOGIN || process.env.GITHUB_REPOSITORY_OWNER;
@@ -101,6 +102,9 @@ if (framed) {
 }
 
 const caught = Object.values(state.dex).filter((c) => c.caught).length;
+const badgePath = process.env.POKEREPO_BADGE;
+if (badgePath) await writeFile(badgePath, JSON.stringify(badge(caught)) + '\n');
 console.log(framed ? `Card written to ${readmePath}` : `No ${START} markers; card not written`);
 console.log(`Party ${lineup.map((p) => `${p.mon.name} Lv.${p.level}`).join(', ')}`);
 console.log(`Dex ${caught}/${Object.keys(state.dex).length} · repositories ${party.length}`);
+if (badgePath) console.log(`Badge written to ${badgePath}`);

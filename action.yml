@@ -15,6 +15,10 @@ inputs:
     description: File to write the card into. Everything between the POKEREPO:START and POKEREPO:END comments is replaced. Empty skips it.
     required: false
     default: README.md
+  badge:
+    description: File to write a shields.io endpoint badge into, showing how many are caught. Empty skips it.
+    required: false
+    default: ""
   state:
     description: State file. Your Dex and levels accumulate here.
     required: false
@@ -82,6 +86,7 @@ runs:
         GITHUB_TOKEN: ${{ inputs.token }}
         POKEREPO_LOGIN: ${{ inputs.login || github.repository_owner }}
         POKEREPO_README: ${{ inputs.readme }}
+        POKEREPO_BADGE: ${{ inputs.badge }}
         POKEREPO_STATE: ${{ inputs.state }}
         POKEREPO_PARTY: ${{ inputs.party }}
         POKEREPO_ROTATE: ${{ inputs.rotate }}
