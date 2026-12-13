@@ -40,6 +40,24 @@ jobs:
 
 </details>
 
+### 배지 (선택)
+
+`badge` 에 파일 이름을 넣으면 잡은 수를 담은 [shields.io endpoint](https://shields.io/badges/endpoint-badge) JSON 파일을 그 이름으로 만듭니다. 배지는 격자 아이콘과 함께 `PokeRepo | 82 caught` 처럼 보입니다. 기본값은 비어 있어서 아무 파일도 만들지 않습니다. 만든 파일은 다른 변경과 함께 커밋됩니다.
+
+```yaml
+      - uses: wantaekchoi/pokerepo@v1
+        with:
+          badge: pokerepo-badge.json
+```
+
+프로필 README 에 배지를 넣습니다. `USERNAME` 자리에 사용자명을 씁니다.
+
+```markdown
+[![PokeRepo](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/USERNAME/USERNAME/main/pokerepo-badge.json)](https://wantaekchoi.github.io/pokerepo/?u=USERNAME)
+```
+
+배지만 쓰려면 README 에서 `POKEREPO:START`·`POKEREPO:END` 두 줄을 빼거나 `readme: ""` 를 넣습니다.
+
 설정 항목은 [마켓플레이스 페이지](https://github.com/marketplace/actions/pokerepo-dex)에 있습니다.
 
 ## 고지

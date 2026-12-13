@@ -40,6 +40,24 @@ jobs:
 
 </details>
 
+### Badge (optional)
+
+Set `badge` to a file name and the action writes a [shields.io endpoint](https://shields.io/badges/endpoint-badge) JSON file there with how many you have caught, for example `PokeRepo | 82 caught` with a grid icon. It is empty by default, so no file is written. The file is committed with the rest.
+
+```yaml
+      - uses: wantaekchoi/pokerepo@v1
+        with:
+          badge: pokerepo-badge.json
+```
+
+Put the badge in your profile README, with your username in place of `USERNAME`:
+
+```markdown
+[![PokeRepo](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/USERNAME/USERNAME/main/pokerepo-badge.json)](https://wantaekchoi.github.io/pokerepo/?u=USERNAME)
+```
+
+For the badge alone, leave out the `POKEREPO:START` and `POKEREPO:END` lines, or set `readme: ""`.
+
 Options are on the [Marketplace page](https://github.com/marketplace/actions/pokerepo-dex).
 
 ## Notice
