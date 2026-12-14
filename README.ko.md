@@ -42,6 +42,8 @@ jobs:
 
 ### 배지 (선택)
 
+예를 들어 만든 사람의 배지는 이렇게 보입니다: [![PokeRepo](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/wantaekchoi/wantaekchoi/main/pokerepo-badge.json)](https://wantaekchoi.github.io/pokerepo/?u=wantaekchoi)
+
 `badge` 에 파일 이름을 넣으면 잡은 수를 담은 [shields.io endpoint](https://shields.io/badges/endpoint-badge) JSON 파일을 그 이름으로 만듭니다. 배지는 격자 아이콘과 함께 `PokeRepo | 82 caught` 처럼 보입니다. 기본값은 비어 있어서 아무 파일도 만들지 않습니다. 만든 파일은 다른 변경과 함께 커밋됩니다.
 
 ```yaml

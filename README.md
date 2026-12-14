@@ -42,6 +42,8 @@ jobs:
 
 ### Badge (optional)
 
+For example, the author's: [![PokeRepo](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/wantaekchoi/wantaekchoi/main/pokerepo-badge.json)](https://wantaekchoi.github.io/pokerepo/?u=wantaekchoi)
+
 Set `badge` to a file name and the action writes a [shields.io endpoint](https://shields.io/badges/endpoint-badge) JSON file there with how many you have caught, for example `PokeRepo | 82 caught` with a grid icon. It is empty by default, so no file is written. The file is committed with the rest.
 
 ```yaml
