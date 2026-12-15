@@ -2,6 +2,7 @@
 // and freezes them into data/species.json. No generation cutoff is written down,
 // so a new generation only needs this script to run again.
 import { readFile, writeFile } from 'node:fs/promises';
+import { lostData } from '../src/checks.mjs';
 
 // PokéAPI's GraphQL endpoint. v1beta2 is the version its docs describe; the old
 // beta.pokeapi.co/graphql/v1beta address now answers with an HTML page. Types and
@@ -39,7 +40,7 @@ const data = await ask(`{
     evolution_chain_id evolves_from_species_id
     growthrate { id name }
   }
-  evolution: pokemonevolution {
+  evolution: pokemonevolution(where:{is_default:{_eq:true}}, order_by:{id:asc}) {
     evolved_species_id min_level min_happiness time_of_day
     evolutiontrigger { name }
     item { name }
@@ -88,6 +89,8 @@ for (let i = 0; i < animated.length; i += 32) {
 const curves = {};
 for (const e of data.exp) (curves[e.growth_rate_id] ??= {})[e.level] = e.experience;
 
+// A species can have several rows, one per game. Only PokéAPI's default rows are asked for,
+// in id order, so a condition added for another game does not replace the usual one.
 const evo = {};
 for (const e of data.evolution) {
   evo[e.evolved_species_id] = {
@@ -101,7 +104,7 @@ for (const e of data.evolution) {
 
 const species = data.species.map((s) => ({
   id: s.id, name: s.name, captureRate: s.capture_rate,
-  growthRateId: s.growthrate.id, growthRate: s.growthrate.name,
+  growthRateId: s.growthrate?.id, growthRate: s.growthrate?.name,
   chainId: s.evolution_chain_id, from: s.evolves_from_species_id ?? null, gen: s.generation_id,
   legendary: s.is_legendary, mythical: s.is_mythical, baby: s.is_baby,
   sprites: sprites[s.id] ?? {},
@@ -111,9 +114,8 @@ const species = data.species.map((s) => ({
 // Check the result before anything is written, so a bad answer never replaces good data.
 // The previous file sets the floor: a refresh may add species, never lose them.
 const previous = await readFile(new URL('../data/species.json', import.meta.url), 'utf8')
-  .then((t) => JSON.parse(t).builtFrom ?? 0, () => 0);
-const problems = [];
-if (species.length < previous) problems.push(`${species.length} species, fewer than the ${previous} already in data/species.json`);
+  .then((t) => JSON.parse(t).species ?? [], () => []);
+const problems = lostData(previous, species);
 species.forEach((s, i) => {
   if (s.id !== i + 1) problems.push(`species ids are not 1..n in order (position ${i + 1} holds id ${s.id})`);
   if (!s.name) problems.push(`species ${s.id} has no name`);
@@ -122,7 +124,6 @@ species.forEach((s, i) => {
 for (const [id, curve] of Object.entries(curves)) {
   if (Object.keys(curve).length !== 100) problems.push(`growth rate ${id} has ${Object.keys(curve).length} levels, not 100`);
 }
-if (Object.keys(evo).length === 0) problems.push('no evolutions came back');
 const withArtwork = species.filter((s) => s.sprites.artwork).length;
 if (withArtwork < species.length * 0.95) problems.push(`only ${withArtwork} of ${species.length} species have artwork`);
 if (problems.length) fail(`the data from PokéAPI failed its checks, nothing was written:\n  - ${[...new Set(problems)].slice(0, 20).join('\n  - ')}`);
