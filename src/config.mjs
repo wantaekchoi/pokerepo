@@ -27,8 +27,8 @@ export const FALLBACK_LEVEL = { trade: 20, 'use-item': 25, other: 30 };
 
 /**
  * Sprite address. Picked from what PokéAPI reported, falling through to the next set
- * when one is missing. Animated sprites stop after generation V, so later species
- * fall back to official artwork on their own.
+ * when one is missing, so a species without an animated sprite falls back to official
+ * artwork on its own.
  */
 export function spriteUrl(species) {
   return sprite(species).url;
@@ -47,7 +47,7 @@ export const spriteBox = () => Number(process.env.POKEREPO_SPRITE_SIZE) || 64;
  * entirely. Each is scaled to fit a box instead, so the ratio holds and nothing exceeds
  * the box on either side.
  *
- * Only 16 of the 649 animated sets are square, so the drawn size reaches the box on one
+ * Few of the animated sets are square, so the drawn size reaches the box on one
  * axis and falls short on the other. Two species side by side therefore get different
  * heights — the card gives them a fixed square slot to stand in rather than letting each
  * one set its own.

@@ -1,23 +1,51 @@
 # Refetch Pokémon data. A new generation arrives through this job.
+# A pull request that touches the build only runs the build and its checks; it commits nothing.
+# A failed scheduled run opens an issue (or comments on the open one), and the next good run closes it.
 name: refresh data
 on:
   schedule: [{ cron: "0 0 1 * *" }]
   workflow_dispatch:
-permissions: { contents: write }
+  pull_request:
+    paths: [scripts/build-data.mjs, src/checks.mjs, .github/workflows/refresh-data.yml]
+permissions: { contents: read }
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    permissions: { contents: write, issues: write }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: "20" }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "24" }
       - run: node scripts/build-data.mjs
       - name: Commit when changed and move the major tag
+        if: github.event_name != 'pull_request'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/species.json
+          git add data/species.json docs/dex.json
           git diff --staged --quiet && { echo "no change"; exit 0; }
           git commit -m "chore: refresh Pokémon data"
           git push
           git tag -f v1 && git push -f origin v1
+      - name: Open or update an issue when a scheduled run fails
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="refresh data failed"
+          open=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "Failed again: $RUN_URL"
+          else
+            gh issue create --title "$title" --body "The scheduled data refresh failed: $RUN_URL. The run log names the cause. This issue closes itself after the next successful run."
+          fi
+      - name: Close the failure issue once a run succeeds
+        if: success() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for n in $(gh issue list --state open --search 'in:title "refresh data failed"' --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Fixed by $RUN_URL"
+          done
